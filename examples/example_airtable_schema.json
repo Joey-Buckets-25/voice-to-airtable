@@ -1,0 +1,156 @@
+{
+  "base_name": "Task Management",
+  "tables": [
+    {
+      "name": "Tasks",
+      "description": "Quick action items and to-dos",
+      "fields": [
+        {
+          "name": "Name",
+          "type": "singleLineText",
+          "description": "Task description"
+        },
+        {
+          "name": "Status",
+          "type": "singleSelect",
+          "options": ["To Do", "In Progress", "Done"],
+          "description": "Current status of the task"
+        },
+        {
+          "name": "Priority",
+          "type": "singleSelect",
+          "options": ["High", "Medium", "Low"],
+          "description": "Task priority level"
+        },
+        {
+          "name": "Due Date",
+          "type": "date",
+          "description": "When the task is due"
+        },
+        {
+          "name": "Notes",
+          "type": "multilineText",
+          "description": "Additional context or details"
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "description": "Larger initiatives with timelines",
+      "fields": [
+        {
+          "name": "Name",
+          "type": "singleLineText",
+          "description": "Project name"
+        },
+        {
+          "name": "Status",
+          "type": "singleSelect",
+          "options": ["Planning", "Active", "On Hold", "Completed"],
+          "description": "Current project status"
+        },
+        {
+          "name": "Priority",
+          "type": "singleSelect",
+          "options": ["Critical", "High", "Medium", "Low"],
+          "description": "Project priority"
+        },
+        {
+          "name": "Start Date",
+          "type": "date",
+          "description": "Project start date"
+        },
+        {
+          "name": "End Date",
+          "type": "date",
+          "description": "Project end date or deadline"
+        },
+        {
+          "name": "Notes",
+          "type": "multilineText",
+          "description": "Project details and updates"
+        }
+      ]
+    },
+    {
+      "name": "Ideas",
+      "description": "Brainstorming and future considerations",
+      "fields": [
+        {
+          "name": "Name",
+          "type": "singleLineText",
+          "description": "Idea title"
+        },
+        {
+          "name": "Category",
+          "type": "singleSelect",
+          "options": ["Content", "Learning", "Life", "Work", "Other"],
+          "description": "Idea category"
+        },
+        {
+          "name": "Notes",
+          "type": "multilineText",
+          "description": "Full idea description"
+        },
+        {
+          "name": "Created",
+          "type": "createdTime",
+          "description": "When the idea was added"
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "table": "Tasks",
+      "name": "Active Tasks",
+      "type": "grid",
+      "filter": "Status != 'Done'",
+      "sort": [
+        {"field": "Priority", "direction": "desc"},
+        {"field": "Due Date", "direction": "asc"}
+      ]
+    },
+    {
+      "table": "Tasks",
+      "name": "This Week",
+      "type": "calendar",
+      "dateField": "Due Date",
+      "filter": "Due Date is within next 7 days"
+    },
+    {
+      "table": "Projects",
+      "name": "Active Projects",
+      "type": "grid",
+      "filter": "Status = 'Active' OR Status = 'Planning'",
+      "sort": [
+        {"field": "Priority", "direction": "desc"}
+      ]
+    },
+    {
+      "table": "Ideas",
+      "name": "By Category",
+      "type": "grid",
+      "groupBy": "Category",
+      "sort": [
+        {"field": "Created", "direction": "desc"}
+      ]
+    }
+  ],
+  "customization_notes": {
+    "required_fields": [
+      "All tables must have a 'Name' field (primary field)",
+      "Status fields should match the options defined in main.py",
+      "Date fields must be type 'date' not 'datetime'"
+    ],
+    "optional_fields": [
+      "You can add more fields like Tags, Assignee, Links, etc.",
+      "Additional fields won't break the system - they'll just be empty"
+    ],
+    "recommendations": [
+      "Use consistent naming across tables (e.g., all use 'Priority' not 'Importance')",
+      "Keep Status options simple and clear",
+      "Use colors in Airtable for visual organization"
+    ]
+  }
+}

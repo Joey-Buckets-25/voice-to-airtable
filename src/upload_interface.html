@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice to Airtable</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .record-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 0 auto 30px;
+            display: block;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .record-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+        
+        .record-button:active {
+            transform: translateY(0);
+        }
+        
+        .record-button.recording {
+            background: #e74c3c;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .status.info {
+            background: #e8f4fd;
+            color: #0066cc;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.hidden {
+            display: none;
+        }
+        
+        .timer {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .result {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .result.visible {
+            display: block;
+        }
+        
+        .result h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .result p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        
+        .result .transcript {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            font-style: italic;
+            margin-top: 10px;
+        }
+        
+        .result .badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-top: 8px;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+        
+        .spinner.visible {
+            display: block;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .instructions {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #856404;
+        }
+        
+        .instructions strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #999;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ Voice to Airtable</h1>
+        <p class="subtitle">Record a voice note to automatically add tasks</p>
+        
+        <div id="status" class="status hidden"></div>
+        
+        <div id="timer" class="timer" style="display: none;">00:00</div>
+        
+        <button id="recordButton" class="record-button">
+            <span id="buttonText">Tap to Record</span>
+        </button>
+        
+        <div id="spinner" class="spinner"></div>
+        
+        <div id="result" class="result"></div>
+        
+        <div class="instructions">
+            <strong>📝 How to use:</strong>
+            1. Tap the button and speak your task<br>
+            2. Mention: type (content/learning/life/work), priority, and deadline<br>
+            3. Example: "LinkedIn post about RAG implementation, high priority, draft by next Friday"<br>
+            4. Tap again to stop and process
+        </div>
+        
+        <div class="footer">
+            Powered by Whisper + GPT-4 + Airtable
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+        let recordingStartTime;
+        let timerInterval;
+        
+        const recordButton = document.getElementById('recordButton');
+        const buttonText = document.getElementById('buttonText');
+        const statusDiv = document.getElementById('status');
+        const resultDiv = document.getElementById('result');
+        const spinnerDiv = document.getElementById('spinner');
+        const timerDiv = document.getElementById('timer');
+        
+        // IMPORTANT: Replace this with your actual Cloud Function URL
+        const CLOUD_FUNCTION_URL = 'YOUR_CLOUD_FUNCTION_URL_HERE';
+        
+        recordButton.addEventListener('click', async () => {
+            if (!isRecording) {
+                await startRecording();
+            } else {
+                await stopRecording();
+            }
+        });
+        
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    await uploadAudio(audioBlob);
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                recordingStartTime = Date.now();
+                
+                recordButton.classList.add('recording');
+                buttonText.textContent = 'Recording...';
+                timerDiv.style.display = 'block';
+                
+                showStatus('Recording... Speak your task now', 'info');
+                
+                // Start timer
+                timerInterval = setInterval(updateTimer, 1000);
+                
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                showStatus('Error: Could not access microphone. Please grant permission.', 'error');
+            }
+        }
+        
+        async function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                recordButton.classList.remove('recording');
+                buttonText.textContent = 'Processing...';
+                timerDiv.style.display = 'none';
+                
+                clearInterval(timerInterval);
+                
+                // Stop all audio tracks
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                
+                showStatus('Processing audio...', 'info');
+            }
+        }
+        
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            timerDiv.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+        
+        async function uploadAudio(audioBlob) {
+            spinnerDiv.classList.add('visible');
+            resultDiv.classList.remove('visible');
+            
+            try {
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'recording.webm');
+                
+                showStatus('Uploading and transcribing...', 'info');
+                
+                const response = await fetch(CLOUD_FUNCTION_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                spinnerDiv.classList.remove('visible');
+                
+                if (result.success) {
+                    showStatus('✅ Successfully added to Airtable!', 'success');
+                    displayResult(result);
+                    buttonText.textContent = 'Tap to Record';
+                } else {
+                    showStatus(`Error: ${result.error}`, 'error');
+                    buttonText.textContent = 'Tap to Record';
+                }
+                
+            } catch (error) {
+                console.error('Upload error:', error);
+                spinnerDiv.classList.remove('visible');
+                showStatus('Error: Failed to process audio. Check console for details.', 'error');
+                buttonText.textContent = 'Tap to Record';
+            }
+        }
+        
+        function showStatus(message, type) {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        function displayResult(result) {
+            const table = result.parsed.table;
+            const fields = result.parsed.fields;
+            const reasoning = result.parsed.reasoning;
+            
+            let html = `
+                <h3>✅ Added to ${table.charAt(0).toUpperCase() + table.slice(1)} Table</h3>
+                <div class="transcript">${result.transcript}</div>
+                <p style="margin-top: 15px;"><strong>Extracted:</strong></p>
+            `;
+            
+            for (const [key, value] of Object.entries(fields)) {
+                if (Array.isArray(value)) {
+                    html += `<span class="badge">${key}: ${value.join(', ')}</span>`;
+                } else {
+                    html += `<span class="badge">${key}: ${value}</span>`;
+                }
+            }
+            
+            html += `<p style="margin-top: 15px; font-size: 12px; color: #999;">${reasoning}</p>`;
+            
+            resultDiv.innerHTML = html;
+            resultDiv.classList.add('visible');
+        }
+        
+        // Check if on HTTPS or localhost (required for microphone access)
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+            showStatus('⚠️ HTTPS required for microphone access. Deploy to Firebase Hosting or use localhost.', 'error');
+            recordButton.disabled = true;
+        }
+    </script>
+</body>
+</html>
